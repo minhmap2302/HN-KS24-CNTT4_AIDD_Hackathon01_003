@@ -63,11 +63,45 @@ curl.exe -s -X POST http://localhost:8080/api/bookings/1/checkin
 Ghi các ca: thêm 1–5 ngày, thêm từ 6 ngày, vượt hạn mức 20 ngày của khách, khách có đơn đã huỷ, gia hạn lần 4, số ngày thêm sai, đơn quá hạn, xem lịch sử.
 
 ```shell
-PENDING — sẽ bổ sung sau khi triển khai và chạy kiểm chứng thực tế tại FAST-TRACK-04
+curl.exe -s -X POST http://localhost:8080/api/bookings/10/extend -H "Content-Type: application/json" -d '{}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/10/extend -H "Content-Type: application/json" -d '{"extraDays":null}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/10/extend -H "Content-Type: application/json" -d '{"extraDays":"3"}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/10/extend -H "Content-Type: application/json" -d '{"extraDays":2.5}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/10/extend -H "Content-Type: application/json" -d '{"extraDays":0}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/10/extend -H "Content-Type: application/json" -d '{"extraDays":11}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/9999/extend -H "Content-Type: application/json" -d '{"extraDays":2}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/13/extend -H "Content-Type: application/json" -d '{"extraDays":2}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/12/extend -H "Content-Type: application/json" -d '{"extraDays":2}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/extend -H "Content-Type: application/json" -d '{"extraDays":2}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/9/extend -H "Content-Type: application/json" -d '{"extraDays":1}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/1/extend -H "Content-Type: application/json" -d '{"extraDays":6}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/3/extend -H "Content-Type: application/json" -d '{"extraDays":2}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/1/extend -H "Content-Type: application/json" -d '{"extraDays":5}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/10/extend -H "Content-Type: application/json" -d '{"extraDays":8}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/11/extend -H "Content-Type: application/json" -d '{"extraDays":8}'
+curl.exe -s http://localhost:8080/api/zones
+curl.exe -s http://localhost:8080/api/bookings/10
 ```
 
 ```text
-PENDING
+4.2-E1 missing extraDays => HTTP 400 | body={"error":"extraDays must be a whole number from 1 to 10"}
+4.2-E2 null extraDays => HTTP 400 | body={"error":"extraDays must be a whole number from 1 to 10"}
+4.2-E3 string extraDays => HTTP 400 | body={"error":"extraDays must be a whole number from 1 to 10"}
+4.2-E4 decimal extraDays => HTTP 400 | body={"error":"extraDays must be a whole number from 1 to 10"}
+4.2-E5 extraDays=0 => HTTP 400 | body={"error":"extraDays must be a whole number from 1 to 10"}
+4.2-E6 extraDays=11 => HTTP 400 | body={"error":"extraDays must be a whole number from 1 to 10"}
+4.2-E7 #9999 not found => HTTP 404 | body={"error":"Booking not found"}
+4.2-E8 #13 COMPLETED => HTTP 409 | body={"error":"Only RESERVED or ACTIVE bookings can be extended"}
+4.2-E9 #12 CANCELLED => HTTP 409 | body={"error":"Only RESERVED or ACTIVE bookings can be extended"}
+4.2-E10 #5 overdue => HTTP 409 | body={"error":"Booking is overdue; check it out instead of extending"}
+4.2-E11 #9 4th extension => HTTP 409 | body={"error":"Maximum extension limit (3) reached"}
+4.2-E12 #1 +6 (>20 days) => HTTP 409 | body={"error":"Customer would hold more than 20 days of bookings"}
+4.2-E13 #3 +2 (zone full on 2026-12-18) => HTTP 409 | body={"error":"The zone has no free seat on at least one added day"}
+4.2-S1 #1 +5 (=20 days) => HTTP 200 | fee=600000 | endDate=2026-12-24 | extCount=1 | extFee=600000 | histCount=1
+4.2-S2 #10 +8 (tiered) => HTTP 200 | fee=710000 | endDate=2026-12-28 | extCount=1 | extFee=710000 | histCount=1
+4.2-S3 #11 +8 (ignore CANCELLED #12) => HTTP 200 | fee=1278000 | endDate=2026-12-27 | extCount=1 | extFee=1278000 | histCount=1
+ZONES_RATES_AFTER: zone#2=100000, zone#4=180000 (không bị thay đổi giá ngày của khu)
+GET_DETAIL_#10 => histCount=1 | first={"id":2,"bookingId":10,"oldEndDate":"2026-12-20","newEndDate":"2026-12-28","extraDays":8,"fee":710000,"createdAt":"2026-12-15"}
 ```
 
 ---
