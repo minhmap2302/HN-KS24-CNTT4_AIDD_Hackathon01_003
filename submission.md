@@ -3,7 +3,7 @@
 - **Mã đề:** 13
 - **Họ và tên:** Nguyễn Tiến Minh
 - **Lớp:** CNTT4
-- **Link repository GitHub:** (PENDING)
+- **Link repository GitHub:** https://github.com/minhmap2302/HN-KS24-CNTT4_AIDD_Hackathon01_003
 - **Hệ điều hành:** Windows
 - **Phiên bản Java, Node.js:** Java 17.0.20.1 (Microsoft OpenJDK LTS), Node.js v22.18.0
 
@@ -171,6 +171,48 @@ curl.exe -s "http://localhost:8080/api/reports/monthly?month=2026-1"
 Dán kết quả `git log --oneline`, `git diff --stat <commit đầu> HEAD`, `git status` và `npm run build` (trong `frontend/`). Ghi 1–2 câu nhận xét: có tệp nào bị sửa ngoài phạm vi không.
 
 ```text
-PENDING — hoàn thiện sau FAST-TRACK-06.
-(Trạng thái baseline hiện tại: commit đầu tiên 9008d8d "Initial commit: original starter-kit"; npm run build baseline PASS trong 1.11s).
+### Human Browser Review (http://localhost:5173)
+- Người kiểm thử: Nguyễn Tiến Minh — HUMAN_BROWSER_REVIEW: PASS (8/8)
+- Đã kiểm tra trực tiếp trên trình duyệt: tạo đơn, tìm kiếm tên khách, lọc loại khu & trạng thái, check-in, gia hạn, xem lịch sử gia hạn (tải lại trang vẫn còn), trả chỗ (hoàn cọc/thu thêm) và báo cáo doanh thu theo tháng.
+
+### git log --oneline (trước commit chốt tài liệu)
+490a227 feat: implement checkout and monthly report
+bb745b1 feat: implement booking extension and history
+8a8edff feat: fix search, zone filter and check-in
+d33667b chore: exclude generated artifacts and exam PDF
+5aeaf8e docs: add agent rules, specification, plan and agent review
+9008d8d Initial commit: original starter-kit
+
+### git diff --stat 9008d8d HEAD (trước commit chốt tài liệu)
+ .gitignore                                         |   3 +
+ AGENTS.md                                          |  32 +++
+ .../com/deskhub/controller/BookingController.java  |  31 ++-
+ .../com/deskhub/controller/ReportController.java   |  23 ++
+ .../main/java/com/deskhub/dto/CheckoutRequest.java |  18 ++
+ .../java/com/deskhub/dto/ExtendBookingRequest.java |  18 ++
+ .../main/java/com/deskhub/model/ExtensionLog.java  |  66 ++++++
+ .../com/deskhub/repository/BookingRepository.java  |   5 +
+ .../deskhub/repository/ExtensionLogRepository.java |   9 +
+ .../java/com/deskhub/service/BookingService.java   | 215 +++++++++++++++++-
+ deskhub-booking/frontend/src/App.jsx               | 252 ++++++++++++++++++++-
+ deskhub-booking/frontend/src/api/bookingsApi.js    |  41 +++-
+ deskhub-booking/frontend/src/styles.css            |   1 +
+ docs/plan.md                                       |  78 +++++++
+ docs/specification.md                              | 225 ++++++++++++++++++
+ submission.md                                      | 128 +++++++++--
+ 16 files changed, 1121 insertions(+), 24 deletions(-)
+
+### git status
+nothing to commit, working tree clean
+
+### npm run build (trong deskhub-booking/frontend/)
+vite v5.4.21 building for production...
+✓ 32 modules transformed.
+dist/index.html                   0.42 kB │ gzip:  0.29 kB
+dist/assets/index-B7IJCT-q.css    1.02 kB │ gzip:  0.47 kB
+dist/assets/index-D9zOTjCB.js   152.00 kB │ gzip: 48.74 kB
+✓ built in 630ms
+
+### Nhận xét phạm vi sửa
+Không có tệp nào bị sửa ngoài phạm vi: toàn bộ thay đổi chỉ nằm trong tài liệu chuẩn bị (AGENTS.md, docs/specification.md, docs/plan.md, submission.md), cấu hình ignore (.gitignore) và mã nguồn Backend/Frontend cho đúng 3 nhóm chức năng 4.1, 4.2, 4.3. Tệp sample-agent.diff giữ nguyên bản, không commit .env, PDF đề thi, thư mục build hay node_modules.
 ```
