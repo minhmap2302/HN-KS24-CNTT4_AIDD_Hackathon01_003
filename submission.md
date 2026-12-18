@@ -111,11 +111,47 @@ GET_DETAIL_#10 => histCount=1 | first={"id":2,"bookingId":10,"oldEndDate":"2026-
 Ghi các ca: quá hạn 1–3 ngày, quá hạn từ 4 ngày (chạm trần 3 ngày), mất thẻ, thiếu `cardReturned`, trả chỗ đơn chưa check-in, gia hạn khi khu đã hết chỗ (theo quyết định của bạn), báo cáo một tháng, báo cáo sai tham số.
 
 ```shell
-PENDING — sẽ bổ sung sau khi triển khai và chạy kiểm chứng thực tế tại FAST-TRACK-05
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/checkout -H "Content-Type: application/json" -d '{}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/checkout -H "Content-Type: application/json" -d '{"cardReturned":null}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/checkout -H "Content-Type: application/json" -d '{"cardReturned":"abc"}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/checkout -H "Content-Type: application/json" -d '{"cardReturned":"true"}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/checkout -H "Content-Type: application/json" -d '{"cardReturned":1}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/9999/checkout -H "Content-Type: application/json" -d '{"cardReturned":true}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/2/checkout -H "Content-Type: application/json" -d '{"cardReturned":true}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/13/checkout -H "Content-Type: application/json" -d '{"cardReturned":true}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/checkout -H "Content-Type: application/json" -d '{"cardReturned":true}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/6/checkout -H "Content-Type: application/json" -d '{"cardReturned":false}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/8/checkout -H "Content-Type: application/json" -d '{"cardReturned":false}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/3/checkout -H "Content-Type: application/json" -d '{"cardReturned":true}'
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/checkin
+curl.exe -s -X POST http://localhost:8080/api/bookings/5/extend -H "Content-Type: application/json" -d '{"extraDays":1}'
+curl.exe -s "http://localhost:8080/api/reports/monthly?month=2026-11"
+curl.exe -s "http://localhost:8080/api/reports/monthly?month=2026-01"
+curl.exe -s "http://localhost:8080/api/reports/monthly"
+curl.exe -s "http://localhost:8080/api/reports/monthly?month=2026-13"
+curl.exe -s "http://localhost:8080/api/reports/monthly?month=2026-1"
 ```
 
 ```text
-PENDING
+4.3-E1 missing cardReturned => HTTP 400 | body={"error":"cardReturned must be a boolean (true or false)"}
+4.3-E2 null cardReturned => HTTP 400 | body={"error":"cardReturned must be a boolean (true or false)"}
+4.3-E3 string abc => HTTP 400 | body={"error":"cardReturned must be a boolean (true or false)"}
+4.3-E4 string true => HTTP 400 | body={"error":"cardReturned must be a boolean (true or false)"}
+4.3-E5 number 1 => HTTP 400 | body={"error":"cardReturned must be a boolean (true or false)"}
+4.3-E6 #9999 not found => HTTP 404 | body={"error":"Booking not found"}
+4.3-E7 #2 RESERVED => HTTP 409 | body={"error":"Only ACTIVE bookings can be checked out"}
+4.3-E8 #13 COMPLETED => HTTP 409 | body={"error":"Only ACTIVE bookings can be checked out"}
+4.3-S1 #5 overdue 1d, returned => HTTP 200 | status=COMPLETED | checkoutDate=2026-12-15 | overstay=100000 | card=0 | refund=100000 | extra=0
+4.3-S2 #6 overdue 5d->3d, lost => HTTP 200 | status=COMPLETED | checkoutDate=2026-12-15 | overstay=540000 | card=200000 | refund=0 | extra=240000
+4.3-S3 #8 on-time, lost => HTTP 200 | status=COMPLETED | checkoutDate=2026-12-15 | overstay=0 | card=200000 | refund=200000 | extra=0
+4.3-S4 #3 early, returned => HTTP 200 | status=COMPLETED | checkoutDate=2026-12-15 | overstay=0 | card=0 | refund=800000 | extra=0
+4.3-G1 checkin COMPLETED #5 => HTTP 409 | body={"error":"Only RESERVED bookings can be checked in"}
+4.3-G2 extend COMPLETED #5 => HTTP 409 | body={"error":"Only RESERVED or ACTIVE bookings can be extended"}
+4.3-R1 report 2026-11 => HTTP 200 | body={"month":"2026-11","groups":[{"zoneType":"OPEN","bookingCount":2,"revenue":1340000},{"zoneType":"QUIET","bookingCount":1,"revenue":750000},{"zoneType":"PRIVATE","bookingCount":1,"revenue":2100000}],"totalBookings":4,"totalRevenue":4190000}
+4.3-R2 report 2026-01 (empty) => HTTP 200 | body={"month":"2026-01","groups":[{"zoneType":"OPEN","bookingCount":0,"revenue":0},{"zoneType":"QUIET","bookingCount":0,"revenue":0},{"zoneType":"PRIVATE","bookingCount":0,"revenue":0}],"totalBookings":0,"totalRevenue":0}
+4.3-R3 report missing month => HTTP 400 | body={"error":"month must be a valid YYYY-MM value"}
+4.3-R4 report 2026-13 => HTTP 400 | body={"error":"month must be a valid YYYY-MM value"}
+4.3-R5 report 2026-1 => HTTP 400 | body={"error":"month must be a valid YYYY-MM value"}
 ```
 
 ---

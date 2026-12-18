@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import {
   checkInBooking,
+  checkoutBooking,
   createBooking,
   extendBooking,
   fetchBookingDetail,
   fetchBookings,
   fetchHealth,
+  fetchMonthlyReport,
   fetchZones,
 } from "./api/bookingsApi";
 
@@ -41,6 +43,10 @@ export default function App() {
   const [extendTarget, setExtendTarget] = useState(null);
   const [extraDaysInput, setExtraDaysInput] = useState("1");
   const [historyDetail, setHistoryDetail] = useState(null);
+  const [checkoutTarget, setCheckoutTarget] = useState(null);
+  const [cardReturned, setCardReturned] = useState(true);
+  const [reportMonth, setReportMonth] = useState("2026-11");
+  const [monthlyReport, setMonthlyReport] = useState(null);
 
   async function refreshList(nextFilters = filters) {
     try {
@@ -110,6 +116,33 @@ export default function App() {
       setExtendTarget(null);
       setHistoryDetail({ booking: data.booking, history: data.history });
       await refreshList();
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+  }
+
+  async function handleCheckoutSubmit(event) {
+    event.preventDefault();
+    if (!checkoutTarget) return;
+    try {
+      const data = await checkoutBooking(checkoutTarget.id, cardReturned);
+      const b = data.booking;
+      setBanner({
+        type: "ok",
+        text: `Đã trả chỗ đơn #${b.id} — Quá hạn: ${money(b.overstayFee)}, Phí thẻ: ${money(b.cardFee)}, Hoàn cọc: ${money(b.refundAmount)}, Thu thêm: ${money(b.extraCharge)}`,
+      });
+      setCheckoutTarget(null);
+      await refreshList();
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
+  }
+
+  async function handleLoadReport(event) {
+    event.preventDefault();
+    try {
+      const data = await fetchMonthlyReport(reportMonth);
+      setMonthlyReport(data);
     } catch (err) {
       setBanner({ type: "err", text: err.message });
     }
@@ -196,6 +229,17 @@ export default function App() {
                       Gia hạn
                     </button>
                   )}
+                  {booking.status === "ACTIVE" && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCheckoutTarget(booking);
+                        setCardReturned(true);
+                      }}
+                    >
+                      Trả chỗ
+                    </button>
+                  )}
                   <button type="button" className="secondary" onClick={() => handleViewHistory(booking.id)}>
                     Lịch sử ({booking.extensionCount})
                   </button>
@@ -205,6 +249,34 @@ export default function App() {
           </tbody>
         </table>
       </div>
+
+      {checkoutTarget && (
+        <div className="card">
+          <h3>Trả chỗ đơn #{checkoutTarget.id} — {checkoutTarget.customerName}</h3>
+          <form className="filter-row" onSubmit={handleCheckoutSubmit} style={{ alignItems: "center" }}>
+            <label>
+              <input
+                type="radio"
+                name="cardReturned"
+                checked={cardReturned === true}
+                onChange={() => setCardReturned(true)}
+              />{" "}
+              Đã trả thẻ (0 VND)
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="cardReturned"
+                checked={cardReturned === false}
+                onChange={() => setCardReturned(false)}
+              />{" "}
+              Mất thẻ (200.000 VND)
+            </label>
+            <button type="submit">Xác nhận trả chỗ</button>
+            <button type="button" className="secondary" onClick={() => setCheckoutTarget(null)}>Đóng</button>
+          </form>
+        </div>
+      )}
 
       {extendTarget && (
         <div className="card">
@@ -260,6 +332,44 @@ export default function App() {
           )}
         </div>
       )}
+
+      <div className="card">
+        <h3>Báo cáo doanh thu theo tháng</h3>
+        <form className="filter-row" onSubmit={handleLoadReport} style={{ alignItems: "center" }}>
+          <label>
+            Tháng (YYYY-MM){" "}
+            <input
+              type="month"
+              value={reportMonth}
+              onChange={(e) => setReportMonth(e.target.value)}
+            />
+          </label>
+          <button type="submit">Xem báo cáo</button>
+        </form>
+        {monthlyReport && (
+          <table>
+            <thead>
+              <tr>
+                <th>Loại khu</th><th>Số đơn COMPLETED</th><th>Doanh thu</th>
+              </tr>
+            </thead>
+            <tbody>
+              {monthlyReport.groups.map((g) => (
+                <tr key={g.zoneType}>
+                  <td>{g.zoneType}</td>
+                  <td>{g.bookingCount}</td>
+                  <td>{money(g.revenue)}</td>
+                </tr>
+              ))}
+              <tr style={{ fontWeight: 700 }}>
+                <td>Tổng cộng ({monthlyReport.month})</td>
+                <td>{monthlyReport.totalBookings}</td>
+                <td>{money(monthlyReport.totalRevenue)}</td>
+              </tr>
+            </tbody>
+          </table>
+        )}
+      </div>
     </div>
   );
 }
