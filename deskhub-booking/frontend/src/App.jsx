@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { createBooking, fetchBookings, fetchHealth, fetchZones } from "./api/bookingsApi";
+import { checkInBooking, createBooking, fetchBookings, fetchHealth, fetchZones } from "./api/bookingsApi";
 
 const INITIAL_FORM = {
   zoneId: "1",
@@ -15,6 +15,12 @@ const STATUS_LABELS = {
   CANCELLED: "Đã huỷ",
 };
 
+const ZONE_TYPE_LABELS = {
+  OPEN: "Khu mở (OPEN)",
+  QUIET: "Khu yên tĩnh (QUIET)",
+  PRIVATE: "Phòng riêng (PRIVATE)",
+};
+
 const money = (value) => `${Number(value || 0).toLocaleString("vi-VN")} VND`;
 
 export default function App() {
@@ -22,7 +28,7 @@ export default function App() {
   const [zones, setZones] = useState([]);
   const [bookings, setBookings] = useState([]);
   const [form, setForm] = useState(INITIAL_FORM);
-  const [filters, setFilters] = useState({ status: "", q: "" });
+  const [filters, setFilters] = useState({ status: "", zoneType: "", q: "" });
   const [banner, setBanner] = useState(null);
 
   async function refreshList(nextFilters = filters) {
@@ -58,6 +64,16 @@ export default function App() {
     const next = { ...filters, [field]: value };
     setFilters(next);
     refreshList(next);
+  }
+
+  async function handleCheckIn(id) {
+    try {
+      await checkInBooking(id);
+      setBanner({ type: "ok", text: `Đã check-in đơn #${id}` });
+      await refreshList();
+    } catch (err) {
+      setBanner({ type: "err", text: err.message });
+    }
   }
 
   return (
@@ -101,12 +117,18 @@ export default function App() {
               <option key={value} value={value}>{label}</option>
             ))}
           </select>
+          <select value={filters.zoneType} onChange={(e) => changeFilter("zoneType", e.target.value)}>
+            <option value="">Tất cả loại khu</option>
+            {Object.entries(ZONE_TYPE_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
           <input placeholder="Tìm tên khách" value={filters.q} onChange={(e) => changeFilter("q", e.target.value)} />
         </div>
         <table>
           <thead>
             <tr>
-              <th>ID</th><th>Khu</th><th>Khách</th><th>Thời gian</th><th>Tiền thuê</th><th>Cọc</th><th>Trạng thái</th>
+              <th>ID</th><th>Khu</th><th>Khách</th><th>Thời gian</th><th>Tiền thuê</th><th>Cọc</th><th>Trạng thái</th><th>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -119,6 +141,11 @@ export default function App() {
                 <td>{money(booking.bookingFee + booking.extensionFee)}</td>
                 <td>{money(booking.deposit)}</td>
                 <td>{STATUS_LABELS[booking.status] || booking.status}</td>
+                <td>
+                  {booking.status === "RESERVED" && (
+                    <button type="button" onClick={() => handleCheckIn(booking.id)}>Check-in</button>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

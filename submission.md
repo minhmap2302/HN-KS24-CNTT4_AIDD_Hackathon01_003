@@ -29,11 +29,31 @@ Ghi đường dẫn các tệp quy ước dự án, đặc tả và kế hoạch
 Ghi đầu vào và kết quả chạy thật: ca thành công và ca lỗi (VD: tìm `bui`, tìm có dấu cách ở đầu, loại khu sai, check-in chưa tới ngày, check-in đơn không tồn tại).
 
 ```shell
-PENDING — sẽ bổ sung sau khi triển khai và chạy kiểm chứng thực tế tại FAST-TRACK-03
+curl.exe -s "http://localhost:8080/api/bookings?q=bui"
+curl.exe -s "http://localhost:8080/api/bookings?q=%20%20Ly%20"
+curl.exe -s "http://localhost:8080/api/bookings?q=%20%20%20"
+curl.exe -s "http://localhost:8080/api/bookings?zoneType=QUIET&status=ACTIVE"
+curl.exe -s "http://localhost:8080/api/bookings?zoneType=VIP"
+curl.exe -s -X POST http://localhost:8080/api/bookings/4/checkin
+curl.exe -s -X POST http://localhost:8080/api/bookings/21/checkin
+curl.exe -s -X POST http://localhost:8080/api/bookings/3/checkin
+curl.exe -s -X POST http://localhost:8080/api/bookings/9999/checkin
+curl.exe -s -X POST http://localhost:8080/api/bookings/1/checkin
+curl.exe -s -X POST http://localhost:8080/api/bookings/1/checkin
 ```
 
 ```text
-PENDING
+4.1-1 q=bui => HTTP 200 | count=2 | ids=[8,22]
+4.1-2 q='  Ly ' => HTTP 200 | count=2 | ids=[11,12]
+4.1-3 q='   ' => HTTP 200 | count=22 | ids=[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22]
+4.1-4 zoneType=QUIET&status=ACTIVE => HTTP 200 | count=2 | ids=[6,8]
+4.1-5 zoneType=VIP => HTTP 400 | body={"error":"Invalid zoneType filter"}
+4.1-6 checkin #4 (future) => HTTP 409 | body={"error":"Check-in is only allowed during the booking period"}
+4.1-7 checkin #21 (past) => HTTP 409 | body={"error":"Check-in is only allowed during the booking period"}
+4.1-8 checkin #3 (ACTIVE) => HTTP 409 | body={"error":"Only RESERVED bookings can be checked in"}
+4.1-9 checkin #9999 (404) => HTTP 404 | body={"error":"Booking not found"}
+4.1-10 checkin #1 (OK) => HTTP 200 | booking #1 status="ACTIVE" (Nguyen Minh Anh, 2026-12-15 -> 2026-12-19)
+4.1-11 checkin #1 again (ACTIVE) => HTTP 409 | body={"error":"Only RESERVED bookings can be checked in"}
 ```
 
 ---

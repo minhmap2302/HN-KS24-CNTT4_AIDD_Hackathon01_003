@@ -21,13 +21,19 @@ public class BookingController {
   @GetMapping
   public Map<String, List<Booking>> listBookings(
       @RequestParam(required = false) String status,
+      @RequestParam(required = false) String zoneType,
       @RequestParam(required = false) String q) {
-    return Map.of("bookings", bookingService.listBookings(status, q));
+    return Map.of("bookings", bookingService.listBookings(status, zoneType, q));
   }
 
   @PostMapping
   public ResponseEntity<Map<String, Booking>> createBooking(@RequestBody CreateBookingRequest request) {
     Booking created = bookingService.createBooking(request);
     return ResponseEntity.status(HttpStatus.CREATED).body(Map.of("booking", created));
+  }
+
+  @PostMapping("/{id}/checkin")
+  public Map<String, Booking> checkInBooking(@PathVariable Long id) {
+    return Map.of("booking", bookingService.checkInBooking(id));
   }
 }
